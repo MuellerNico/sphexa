@@ -71,8 +71,6 @@ struct MagneticMomentumAndEnergyInteraction
         T hiInv  = T(1) / hi;
         T hiInv3 = hiInv * hiInv * hiInv;
 
-        T eta_crit = std::cbrt(T(32) * M_PI / T(3) / T(nci));
-
         T norm2_B          = Bxi * Bxi + Byi * Byi + Bzi * Bzi;
         T v_alfven2i       = norm2_B / (mu_0 * rhoi);
         T magneticVsignali = std::sqrt(ci * ci + v_alfven2i);
@@ -126,8 +124,9 @@ struct MagneticMomentumAndEnergyInteraction
             T f_i     = (denom_i > T(0)) ? std::abs(divvi) / denom_i : T(0); // per-particle Balsara modulators
             T f_j     = (denom_j > T(0)) ? std::abs(divvj) / denom_j : T(0);
             Lij       = stl::max(avFloor, T(0.5) * (f_i + f_j));
-            T balsi   = T(1) - f_i * f_i;
-            T balsj   = T(1) - f_j * f_j;
+            T balsi    = T(1) - f_i * f_i;
+            T balsj    = T(1) - f_j * f_j;
+            T eta_crit = std::cbrt(T(32) * T(M_PI) / T(3) / T(nci));
             rv_slr += avRvCorrection({rx, ry, rz}, stl::min(v1, v2), eta_crit, balsi, balsj, gradV_i,
                                      {dvxdxj, dvxdyj + dvydxj, dvxdzj + dvzdxj, dvydyj, dvydzj + dvzdyj, dvzdzj});
         }
