@@ -173,8 +173,8 @@ public:
         computeVe(groups_.view(), d, domain.box());
         timer.step("Normalization & Gradh");
 
-        domain.exchangeHalos(get<"vx", "vy", "vz", "kx">(d), get<"ax">(d), get<"keys">(d));
-        domain.exchangeHalos(get<"Bx", "By", "Bz">(md), get<"ax">(d), get<"keys">(d));
+        domain.exchangeHalos(std::tuple_cat(get<"vx", "vy", "vz", "kx">(d), get<"Bx", "By", "Bz">(md)), get<"ax">(d),
+                             get<"keys">(d));
         timer.step("mpi::synchronizeHalos");
 
         sph::magneto::computeIadFullDivvCurlv<MhdSLR>(groups_.view(), simData, domain.box());
@@ -194,26 +194,27 @@ public:
             timer.step("AVswitches");
         }
 
-        domain.exchangeHalos(get<"alpha", "gradh", "p">(d), get<"ax">(d), get<"keys">(d));
-        domain.exchangeHalos(get<"dvxdx", "dvxdy", " dvxdz", "dvydx", "dvydy", "dvydz", "dvzdx", "dvzdy", "dvzdz">(md),
-                             get<"ax">(d), get<"keys">(d));
+        auto velocityJacobian = [&md]()
+        {
+            if constexpr (SLR)
+            {
+                return get<"dvxdx", "dvxdy", " dvxdz", "dvydx", "dvydy", "dvydz", "dvzdx", "dvzdy", "dvzdz">(md);
+            }
+            else { return std::tuple<>{}; }
+        }();
+        auto bJacobian = [&md]()
+        {
+            if constexpr (MhdSLR) { 
+                return get<BGradientFields>(md); 
+            }
+            else { return std::tuple<>{}; }
+        }();
+        domain.exchangeHalos(std::tuple_cat(get<"alpha", "gradh", "p">(d), get<"psi_ch", "alpha_B">(md),
+                                            velocityJacobian, bJacobian), get<"ax">(d), get<"keys">(d));
         timer.step("mpi::synchronizeHalos");
 
         sph::magneto::computeMomentumEnergy<SLR>(groups_.view(), nullptr, simData, domain.box());
         timer.step("MagneticMomentumAndEnergy");
-
-        // scratch: ax/ay/az hold the accelerations from computeMomentumEnergy, so prho stands in.
-        // Not divv/curlv -- they survive to the dump as diagnostics; prho does not (recomputed by
-        // computeEOS every step, already documented as destroyed by output time).
-        auto bJacobian = [&md]()
-        {
-            if constexpr (MhdSLR) { return get<BGradientFields>(md); }
-            else { return std::tuple<>{}; }
-        }();
-        domain.exchangeHalos(std::tuple_cat(get<"divB_conj", "curlB_x", "curlB_y", "curlB_z", "psi_ch", "alpha_B">(md),
-                                            bJacobian),
-                             get<"prho">(d), get<"keys">(d));
-        timer.step("mpi::synchronizeHalos");
 
         sph::magneto::computeInductionAndDissipation<MhdSLR>(groups_.view(), simData, domain.box());
         timer.step("InductionAndDissipation");
