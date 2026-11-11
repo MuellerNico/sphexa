@@ -46,15 +46,11 @@ void computeIadFullDivvCurlv(const GroupView& grp, HydroData& d, MagnetoData& m,
 {
     auto* curlv = (d.x.size() == d.curlv.size()) ? rawPtr(d.curlv) : nullptr;
 
-    iadGradhIjLoop(d.neighborhood, d.K, rawPtr(d.m), rawPtr(d.xm), rawPtr(d.kx), rawPtr(d.nc), rawPtr(d.wh),
-                   rawPtr(d.whd), rawPtr(d.c11), rawPtr(d.c12), rawPtr(d.c13), rawPtr(d.c22), rawPtr(d.c23),
-                   rawPtr(d.c33), rawPtr(d.gradh));
-
-    fullDivvCurlvIjLoop(d.neighborhood, d.K, rawPtr(d.vx), rawPtr(d.vy), rawPtr(d.vz), rawPtr(d.kx), rawPtr(d.xm),
-                        rawPtr(d.c11), rawPtr(d.c12), rawPtr(d.c13), rawPtr(d.c22), rawPtr(d.c23), rawPtr(d.c33),
-                        rawPtr(d.gradh), rawPtr(d.wh), rawPtr(d.divv), curlv, rawPtr(m.dvxdx), rawPtr(m.dvxdy),
-                        rawPtr(m.dvxdz), rawPtr(m.dvydx), rawPtr(m.dvydy), rawPtr(m.dvydz), rawPtr(m.dvzdx),
-                        rawPtr(m.dvzdy), rawPtr(m.dvzdz));
+    iadFullDivvCurlvIjLoop(d.neighborhood, d.K, rawPtr(d.vx), rawPtr(d.vy), rawPtr(d.vz), rawPtr(d.m), rawPtr(d.xm),
+                           rawPtr(d.kx), rawPtr(d.nc), rawPtr(d.wh), rawPtr(d.whd), rawPtr(d.c11), rawPtr(d.c12),
+                           rawPtr(d.c13), rawPtr(d.c22), rawPtr(d.c23), rawPtr(d.c33), rawPtr(d.gradh),
+                           rawPtr(d.divv), curlv, rawPtr(m.dvxdx), rawPtr(m.dvxdy), rawPtr(m.dvxdz), rawPtr(m.dvydx),
+                           rawPtr(m.dvydy), rawPtr(m.dvydz), rawPtr(m.dvzdx), rawPtr(m.dvzdy), rawPtr(m.dvzdz));
 
     divBCurlBIjLoop<MhdSLR>(d.neighborhood, d.K, rawPtr(m.Bx), rawPtr(m.By), rawPtr(m.Bz), rawPtr(d.kx),
                             rawPtr(d.xm), rawPtr(d.c11), rawPtr(d.c12), rawPtr(d.c13), rawPtr(d.c22), rawPtr(d.c23),
