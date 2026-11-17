@@ -80,7 +80,7 @@ protected:
     using DependentFieldsHydro = FieldList<"ax", "ay", "az", "prho", "c", "p", "du", "c11", "c12", "c13", "c22", "c23",
                                            "c33", "xm", "kx", "nc", "divv", "curlv", "gradh", "dtCourant">;
     using DependentFieldsMagnetoCommon =
-        FieldList<"dvxdx", "dvxdy", " dvxdz", "dvydx", "dvydy", "dvydz", "dvzdx", "dvzdy", "dvzdz", "divB", "divB_conj",
+        FieldList<"dvxdx", "dvxdy", "dvxdz", "dvydx", "dvydy", "dvydz", "dvzdx", "dvzdy", "dvzdz", "divB", "divB_conj",
                   "curlB_x", "curlB_y", "curlB_z", "gradB_norm", "alpha_B", "dB_diss_x", "dB_diss_y", "dB_diss_z",
                   "du_diss">;
     //! @brief the B-field Jacobian is only needed by the SLR-family resistivity schemes

@@ -127,7 +127,7 @@ public:
      */
     inline static constexpr std::array fieldNames{
         "Bx",     "By",       "Bz",          "dBx",   "dBy",     "dBz",     "dBx_m1", "dBy_m1", "dBz_m1",
-        "psi_ch", "d_psi_ch", "d_psi_ch_m1", "dvxdx", "dvxdy",   " dvxdz",  "dvydx",  "dvydy",  "dvydz",
+        "psi_ch", "d_psi_ch", "d_psi_ch_m1", "dvxdx", "dvxdy",   "dvxdz",  "dvydx",  "dvydy",  "dvydz",
         "dvzdx",  "dvzdy",    "dvzdz",       "divB",  "divB_conj", "curlB_x", "curlB_y", "curlB_z",
         "gradB_norm", "alpha_B", "dBxdx",     "dBxdy", "dBxdz",   "dBydx",   "dBydy",  "dBydz",  "dBzdx",
         "dBzdy",  "dBzdz",    "dB_diss_x",   "dB_diss_y", "dB_diss_z", "du_diss"};
