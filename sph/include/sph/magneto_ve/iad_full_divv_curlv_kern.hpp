@@ -22,19 +22,10 @@
  * SOFTWARE.
  */
 
-/*! @file IAD + grad-h + velocity Jacobian in a single neighbor loop
+/*! @file Fused IAD + grad-h + velocity Jacobian kernels
  *
- * Mirrors hydro_ve/iad_divv_curlv_kern.hpp, differing only in keeping the velocity Jacobian
- * uncompressed: 9 components rather than the 6 symmetrized ones, because the induction equation
- * needs the antisymmetric part.
- *
- * The per-pair terms accumulate raw factors and the postamble applies the IAD matrix afterwards,
- * which is exact because C is constant per i and the neighbor sum is linear:
- *
- *     sum_j (C . r_ij) f_ij  ==  C . sum_j r_ij f_ij
- *
- * That is what lets c11..c33 and gradh be produced by the same loop that consumes them, instead of
- * being carried in the input tuple for both i and j across two loops.
+ * Mirrors hydro_ve/iad_divv_curlv_kern.hpp but keeping uncompressed 9 component 
+ * velocity Jacobian for induction equation
  *
  * @author Nicolas Mueller
  */

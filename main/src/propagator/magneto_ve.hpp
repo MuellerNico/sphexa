@@ -22,9 +22,10 @@
  * SOFTWARE.
  */
 
-/*! @file Propagator to be used with Magneto-Hydrodynamics
+/*! @file Propagator to be used with magnetohydrodynamics, using generalized volume elements
  *
- * @author Helena Schmidt, Nicolas Mueller
+ * @author Helena Schmidt, 
+ * @author Nicolas Mueller
  */
 
 #pragma once

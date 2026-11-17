@@ -26,6 +26,7 @@
  * @brief Contains the object holding all particle data required for Magneto-Hydrodynamics
  *
  * @author Helena Schmidt
+ * @author Nicolas Mueller
  *
  */
 

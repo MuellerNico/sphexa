@@ -22,7 +22,7 @@
  * SOFTWARE.
  */
 
-/*! @file Propagator for driven turbulence with Magneto-Hydrodynamics
+/*! @file Propagator for driven turbulence with magnetohydrodynamics
  *
  * @author Nicolas Mueller
  */

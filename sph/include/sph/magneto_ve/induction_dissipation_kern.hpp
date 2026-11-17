@@ -24,7 +24,8 @@
 
 /*! @file calculates dB/dt with the induction equation, as well as dissipation and correction terms
  *
- * @author Helena Schmidt, Nicolas Mueller
+ * @author Nicolas Mueller
+ * @author Helena Schmidt
  */
 
 #pragma once
