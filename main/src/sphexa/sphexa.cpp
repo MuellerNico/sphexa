@@ -126,13 +126,14 @@ int main(int argc, char** argv)
     else if (resistivity == "SLR" || resistivity == "slr") { resistivityScheme = ResistivityScheme::SLR; }
     else if (resistivity == "SLRB" || resistivity == "slrb") { resistivityScheme = ResistivityScheme::SLRB; }
     else if (resistivity == "SLRB2" || resistivity == "slrb2") { resistivityScheme = ResistivityScheme::SLRB2; }
+    else if (resistivity == "SLRC" || resistivity == "slrc") { resistivityScheme = ResistivityScheme::SLRC; }
     else if (isMagneto)
     {
         try { alphaBConst = std::stod(resistivity); }
         catch (const std::exception&)
         {
             throw std::runtime_error("invalid --resistivity value '" + resistivity +
-                                     "': expected \"switch\", \"SLR\", \"SLRB\", \"SLRB2\", or a number");
+                                     "': expected \"switch\", \"SLR\", \"SLRB\", \"SLRB2\", \"SLRC\", or a number");
         }
         resistivityScheme = ResistivityScheme::Constant;
     }
@@ -340,6 +341,7 @@ void printHelp(char* name, int rank)
         printf("\t--resistivity STRING \t Artificial resistivity for the magneto-ve propagator:\n"
                "\t\t\t \"switch\" (Tricco & Price 2013), \"SLR\" (slope-limited reconstruction of B),\n"
                "\t\t\t \"SLRB\"/\"SLRB2\" (SLR + Balsara-like modulation, power 1/2),\n"
+               "\t\t\t \"SLRC\" (ChaNGa-style: component-wise minmod limiter + overshoot guard),\n"
                "\t\t\t or a number to set a constant alpha_B [default: SLR]\n\n");
 
         printf("\t--arfloor NUM \t Floor F in the SLRB/SLRB2 resistivity clamp Lij = max(F, modulator).\n"

@@ -126,6 +126,64 @@ mhdSLRCorrection(cstone::Vec3<Tc> R, Tc eta_ab, T eta_crit, T balsi, T balsj, cs
     return Tc(-phi_ab) * (Tc(balsi) * JBR_a + Tc(balsj) * JBR_b);
 }
 
+/*! @brief minmod limiter in the form that multiplies the average of the two slopes (ChaNGa SlopeLimiter.h)
+ *
+ * The classical minmod phi_c(A) = min(1, A) is converted by phi(A) = 2 phi_c(A) / (1 + A), which restores the
+ * a <-> b invariance phi(A) = phi(1/A). phi(1) = 1, phi = 0 for A <= 0. Always <= the van Leer form 4A/(1+A)^2.
+ */
+template<class T>
+HOST_DEVICE_FUN inline T minmodAvg(T A)
+{
+    return (A > T(0)) ? stl::min(T(1), T(2) * stl::min(T(1), A) / (T(1) + A)) : T(0);
+}
+
+/*! @brief ChaNGa-style (SLRC) reconstructed B-field difference B'_ab
+ *
+ * Port of ChaNGa's reconstructDiffComponentwise() + limitOvershoot() (SlopeLimiter.h), default limiter (minmod).
+ * Differences to mhdSLRCorrection:
+ *   - one limiter per component of B, from the ratio of that component's two one-sided slopes along R
+ *   - minmod instead of van Leer
+ *   - per-component overshoot guard: a sign flip w.r.t. the raw difference is reflected (not zeroed) and the
+ *     magnitude is clamped to |B_ab,k|. This guarantees B_ab . B'_ab >= 0, i.e. non-negative resistive heating
+ *   - no close-pair guard kappa_ab and no Balsara-like modulation
+ *
+ * @param R      relative position vector (x_a - x_b)
+ * @param B_ab   raw difference B_a - B_b
+ * @param gradBx_a ... gradBz_b  rows of the B Jacobian at particles a and b
+ * @return       reconstructed difference B'_ab (not an additive correction)
+ */
+template<class Tc, class T>
+HOST_DEVICE_FUN inline cstone::Vec3<Tc>
+mhdSLRCReconstruct(cstone::Vec3<Tc> R, cstone::Vec3<Tc> B_ab, cstone::Vec3<T> gradBx_a, cstone::Vec3<T> gradBy_a,
+                   cstone::Vec3<T> gradBz_a, cstone::Vec3<T> gradBx_b, cstone::Vec3<T> gradBy_b,
+                   cstone::Vec3<T> gradBz_b)
+{
+    // sqrt(FLT_MIN), ChaNGa's reconEps(): zero-slope guard on the denominator
+    constexpr T eps = T(1.0842021724855044e-19);
+
+    cstone::Vec3<Tc> JBR_a = matvec3(gradBx_a, gradBy_a, gradBz_a, R);
+    cstone::Vec3<Tc> JBR_b = matvec3(gradBx_b, gradBy_b, gradBz_b, R);
+
+    cstone::Vec3<Tc> B_rec;
+    for (int k = 0; k < 3; ++k)
+    {
+        T sa = T(JBR_a[k]);
+        T sb = T(JBR_b[k]);
+        // slope ratio; a vanishing b-side slope means nothing to reconstruct -> phi(0) = 0
+        T A   = (std::abs(sb) > eps) ? sa / sb : T(0);
+        T phi = minmodAvg(A);
+
+        Tc rec = B_ab[k] - Tc(T(0.5) * phi) * (JBR_a[k] + JBR_b[k]);
+
+        // overshoot guard (ChaNGa limitOvershoot): reflect a sign flip, then clamp the magnitude to the raw value
+        if (rec * B_ab[k] < Tc(0)) { rec = -rec; }
+        if (rec * rec > B_ab[k] * B_ab[k]) { rec = B_ab[k]; }
+
+        B_rec[k] = rec;
+    }
+    return B_rec;
+}
+
 //! @brief Tricco & Price (2013, eq. 16) resistivity switch alpha_B = h |∇B| / |B|, clamped to [alpha_min, alpha_max]
 template<class T>
 HOST_DEVICE_FUN inline T resistivitySwitch(T h, T B_norm, T gradB_norm, T alpha_min, T alpha_max)

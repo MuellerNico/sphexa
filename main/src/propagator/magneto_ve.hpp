@@ -199,7 +199,7 @@ public:
         {
             if constexpr (SLR)
             {
-                return get<"dvxdx", "dvxdy", " dvxdz", "dvydx", "dvydy", "dvydz", "dvzdx", "dvzdy", "dvzdz">(md);
+                return get<"dvxdx", "dvxdy", "dvxdz", "dvydx", "dvydy", "dvydz", "dvzdx", "dvzdy", "dvzdz">(md);
             }
             else { return std::tuple<>{}; }
         }();

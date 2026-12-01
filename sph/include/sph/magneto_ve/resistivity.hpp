@@ -40,12 +40,14 @@ enum class ResistivityScheme : int
     SLR      = 2, //!< slope-limited reconstruction of B (García-Senz & Cabezón 2026 analogue), reconstruction only
     SLRB     = 3, //!< SLR + Balsara-like modulation (1 - modulator)
     SLRB2    = 4, //!< SLR + Balsara-like modulation (1 - modulator^2)
+    SLRC     = 5, //!< ChaNGa-style: component-wise minmod limiter + overshoot guard
 };
 
 //! @brief SLR-family schemes reconstruct B_ab and need the B-field Jacobian allocated
 constexpr bool usesSLR(ResistivityScheme scheme)
 {
-    return scheme == ResistivityScheme::SLR || scheme == ResistivityScheme::SLRB || scheme == ResistivityScheme::SLRB2;
+    return scheme == ResistivityScheme::SLR || scheme == ResistivityScheme::SLRB ||
+           scheme == ResistivityScheme::SLRB2 || scheme == ResistivityScheme::SLRC;
 }
 
 } // namespace sph::magneto

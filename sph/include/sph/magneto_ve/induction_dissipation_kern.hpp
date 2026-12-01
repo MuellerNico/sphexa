@@ -104,6 +104,17 @@ struct InductionAndDissipationInteraction
         cstone::Vec3<Tc> vab_cross_rab = cross(v_ij, r_ij);
 
         T v_sigB      = (i == j) ? T(0) : T(std::sqrt(norm2(vab_cross_rab) / r2));
+        // Alternatives (ChaNGa iMagDiffSpeed), pair-averaged. Note: unlike |v_ab x r_ab|, these do not vanish
+        // without transverse motion, so alpha_B typically needs to be much smaller (ChaNGa default: 0.02).
+        // Alfven speed (iMagDiffSpeed = 1, ChaNGa default):
+        // T v_sigB = (i == j) ? T(0)
+        //                     : T(0.5) * (std::sqrt((Bxi * Bxi + Byi * Byi + Bzi * Bzi) / (mu_0 * rhoi)) +
+        //                                 std::sqrt((Bxj * Bxj + Byj * Byj + Bzj * Bzj) / (mu_0 * rhoj)));
+        // fast magnetosonic speed (iMagDiffSpeed = 0):
+        // T v_sigB = (i == j) ? T(0)
+        //                     : T(0.5) * (std::sqrt(ci * ci + (Bxi * Bxi + Byi * Byi + Bzi * Bzi) / (mu_0 * rhoi)) +
+        //                                 std::sqrt(cj * cj + (Bxj * Bxj + Byj * Byj + Bzj * Bzj) / (mu_0 * rhoj)));
+        // T v_sigB = ...
         T alpha_B_avg = T(0.5) * (alpha_Bi + alpha_Bj);
 
         cstone::Vec3<Tc> B_ab{Bxi - Bxj, Byi - Byj, Bzi - Bzj};
@@ -124,35 +135,44 @@ struct InductionAndDissipationInteraction
             cstone::Vec3<T> gradBy_j{dBydxj, dBydyj, dBydzj};
             cstone::Vec3<T> gradBz_j{dBzdxj, dBzdyj, dBzdzj};
 
-            // SLR: pure reconstruction (balsi=balsj=1, Lij=1). SLRB/SLRB2: Balsara-like modulation.
-            T balsi = T(1);
-            T balsj = T(1);
-            if (scheme == ResistivityScheme::SLRB || scheme == ResistivityScheme::SLRB2)
+            if (scheme == ResistivityScheme::SLRC)
             {
-                T B_norm_i     = std::sqrt(Bxi * Bxi + Byi * Byi + Bzi * Bzi);
-                T B_norm_j     = std::sqrt(Bxj * Bxj + Byj * Byj + Bzj * Bzj);
-                T gradB_norm_i = std::sqrt(norm2(gradBx_i) + norm2(gradBy_i) + norm2(gradBz_i));
-                T gradB_norm_j = std::sqrt(norm2(gradBx_j) + norm2(gradBy_j) + norm2(gradBz_j));
-                T modulator_i  = (B_norm_i > T(0)) ? hi * gradB_norm_i / B_norm_i : T(1);
-                T modulator_j  = (B_norm_j > T(0)) ? hj * gradB_norm_j / B_norm_j : T(1);
-                modulator_i    = stl::max(T(0), stl::min(modulator_i, T(1))); // clamp to [0,1]
-                modulator_j    = stl::max(T(0), stl::min(modulator_j, T(1)));
-                Lij            = stl::max(arFloor, T(0.5) * (modulator_i + modulator_j));
-                if (scheme == ResistivityScheme::SLRB)
-                {
-                    balsi = T(1) - modulator_i;
-                    balsj = T(1) - modulator_j;
-                }
-                else // SLRB2
-                {
-                    balsi = T(1) - modulator_i * modulator_i;
-                    balsj = T(1) - modulator_j * modulator_j;
-                }
+                // ChaNGa-style: component-wise minmod + overshoot guard, no kappa_ab, no modulation (Lij = 1)
+                B_ab = mhdSLRCReconstruct<Tc, T>(r_ij, B_ab, gradBx_i, gradBy_i, gradBz_i, gradBx_j, gradBy_j,
+                                                 gradBz_j);
             }
-            T  eta_crit_i = std::cbrt(T(32) * T(M_PI) / T(3) / T(nci));
-            Tc eta_ab     = (v1 < v2) ? v1 : v2; // spacing in units of h
-            B_ab += mhdSLRCorrection<Tc, T>(r_ij, eta_ab, eta_crit_i, balsi, balsj, gradBx_i, gradBy_i, gradBz_i,
-                                            gradBx_j, gradBy_j, gradBz_j);
+            else
+            {
+                // SLR: pure reconstruction (balsi=balsj=1, Lij=1). SLRB/SLRB2: Balsara-like modulation.
+                T balsi = T(1);
+                T balsj = T(1);
+                if (scheme == ResistivityScheme::SLRB || scheme == ResistivityScheme::SLRB2)
+                {
+                    T B_norm_i     = std::sqrt(Bxi * Bxi + Byi * Byi + Bzi * Bzi);
+                    T B_norm_j     = std::sqrt(Bxj * Bxj + Byj * Byj + Bzj * Bzj);
+                    T gradB_norm_i = std::sqrt(norm2(gradBx_i) + norm2(gradBy_i) + norm2(gradBz_i));
+                    T gradB_norm_j = std::sqrt(norm2(gradBx_j) + norm2(gradBy_j) + norm2(gradBz_j));
+                    T modulator_i  = (B_norm_i > T(0)) ? hi * gradB_norm_i / B_norm_i : T(1);
+                    T modulator_j  = (B_norm_j > T(0)) ? hj * gradB_norm_j / B_norm_j : T(1);
+                    modulator_i    = stl::max(T(0), stl::min(modulator_i, T(1))); // clamp to [0,1]
+                    modulator_j    = stl::max(T(0), stl::min(modulator_j, T(1)));
+                    Lij            = stl::max(arFloor, T(0.5) * (modulator_i + modulator_j));
+                    if (scheme == ResistivityScheme::SLRB)
+                    {
+                        balsi = T(1) - modulator_i;
+                        balsj = T(1) - modulator_j;
+                    }
+                    else // SLRB2
+                    {
+                        balsi = T(1) - modulator_i * modulator_i;
+                        balsj = T(1) - modulator_j * modulator_j;
+                    }
+                }
+                T  eta_crit_i = std::cbrt(T(32) * T(M_PI) / T(3) / T(nci));
+                Tc eta_ab     = (v1 < v2) ? v1 : v2; // spacing in units of h
+                B_ab += mhdSLRCorrection<Tc, T>(r_ij, eta_ab, eta_crit_i, balsi, balsj, gradBx_i, gradBy_i, gradBz_i,
+                                                gradBx_j, gradBy_j, gradBz_j);
+            }
         }
 
         // Conjugate-pair (non-symmetric) artificial resistivity (Price et al. 2018, eqs. 181-182)
