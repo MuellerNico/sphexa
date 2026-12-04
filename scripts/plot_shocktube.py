@@ -2,8 +2,9 @@
 """Plot 1D shocktube diagnostics
 
 Selects particles inside a thin tube along the x-axis (centered at the box
-midpoint by default) and produces an 8-panel scatter figure versus x. Each
-panel is resolved through `_h5_common.resolve_field`
+midpoint by default) and produces a near-square scatter figure versus x
+(the 9 default panels in a 3x3 grid). Each panel is resolved through
+`_h5_common.resolve_field`
 
 Following Wissing & Shen (2020) Fig. 4, only the middle of the tube is shown
 by default (--xlim, default [-1, 1]): the box spans [-2, 2] and a second
@@ -34,6 +35,7 @@ matplotlib.rcParams['ytick.direction'] = 'in'
 
 import os
 import sys
+import math
 import argparse
 
 from _h5_common import (print_metadata, get_nsteps, resolve_field,
@@ -42,16 +44,18 @@ from _h5_common import (print_metadata, get_nsteps, resolve_field,
 import briowu_reference
 
 
-# Default panel layout: top row vx, vy, Bx, By; bottom row rho, u, P, log divBerr.
-# Each entry is just a field name -- resolve_field supplies the y-axis label.
+# Default panels, laid out near-square (9 -> 3x3): vx, vy, Bx, By, rho, u, P,
+# log divBerr, du_diss. Each entry is just a field name -- resolve_field
+# supplies the y-axis label.
 _DEFAULT_PANELS = (
+    'rho',
     'vx',
     'vy',
     'magneto::Bx',
     'magneto::By',
-    'rho',
-    'u',
     'p',
+    'u',
+    'magneto::du_diss',
     'log_divBerr',
 )
 
@@ -250,7 +254,7 @@ def render_shocktube(grids, title="Brio-Wu", limits=None, xlim=None,
     g0 = gs[0]
     panels = g0['panels']
     n = len(panels)
-    cols = 4
+    cols = math.ceil(math.sqrt(n))
     rows = (n + cols - 1) // cols
 
     fig, axes = plt.subplots(rows, cols, figsize=(4 * cols, 4 * rows), sharex=True,
@@ -637,7 +641,7 @@ if __name__ == "__main__":
                              "--auto-ylim for frame/run-comparable dissipation scales.")
     parser.add_argument("--panels", default=None, metavar="F1,F2,...",
                         help="Comma-separated panel field list (raw or derived names) "
-                             "overriding the default 8-panel layout. Wins over "
+                             "overriding the default 9-panel layout. Wins over "
                              "--dissipation. Example: --panels rho,p,dB_diss_rel,magneto::du_diss")
     parser.add_argument("--zoom", nargs="*", type=float, default=None,
                         metavar="XMIN XMAX",

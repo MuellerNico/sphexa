@@ -341,8 +341,8 @@ def draw_convergence(ax, runs, colors, series_names, kind, legend='all', grid=Tr
               f"over N = {', '.join(f'{r:g}' for r in res)}")
 
     ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlabel(r"$N$")
+    # ax.set_yscale("log")
+    ax.set_xlabel(r"$n_x$")
     ax.set_ylabel(r"time-averaged $\langle\varepsilon_{\mathrm{div}B}\rangle$")
     if grid:
         ax.grid(True, which="both", alpha=0.3)

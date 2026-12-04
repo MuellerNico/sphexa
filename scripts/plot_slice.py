@@ -283,7 +283,7 @@ def render_slice(grids, slice_axis, title,
     ax.set_xlabel(ha)
     ax.set_ylabel(va)
     if not clean:
-        ax.set_title(f"{header}, t=[{time_val}]  ({slice_axis}={slice_pos:+.4f})")
+        ax.set_title(f"{header}, t=[{time_val:.3f}]  ({slice_axis}={slice_pos:+.4f})")
         fig.text(0.98, 0.02, f"Resolution: {grids['res_label']}", fontsize=10, ha='right')
     return fig
 
@@ -308,6 +308,31 @@ def _panel_aspect(g, xlim, ylim):
 def _corner_label(ax, text, color, right=True):
     ax.text(0.97 if right else 0.03, 0.96, text, transform=ax.transAxes,
             va='top', ha='right' if right else 'left', color=color)
+
+
+# Flush panels share an edge, so the last tick label of one panel lands on top
+# of the first label of its neighbour. Hide the label at the shared edge (the
+# tick mark stays) on every panel but the one that owns the outer edge.
+def _hide_edge_tick(axis, lim, upper):
+    lo, hi = sorted(lim)
+    pairs = [(loc, tick) for loc, tick in zip(axis.get_majorticklocs(),
+                                              axis.get_major_ticks())
+             if lo - 1e-9 <= loc <= hi + 1e-9]
+    if not pairs:
+        return
+    _, tick = (max if upper else min)(pairs, key=lambda p: p[0])
+    tick.label1.set_visible(False)
+    tick.label2.set_visible(False)
+
+
+def _trim_shared_edge_labels(axes, nrows, ncols, n, trim_y):
+    for k, ax in enumerate(axes):
+        if k >= n:
+            continue
+        if (k % ncols) != ncols - 1 and k + 1 < n:
+            _hide_edge_tick(ax.xaxis, ax.get_xlim(), upper=True)
+        if trim_y and k >= ncols:
+            _hide_edge_tick(ax.yaxis, ax.get_ylim(), upper=True)
 
 
 # Tile several precomputed slices into one figure, all drawn against the same
@@ -364,6 +389,8 @@ def render_panels(grids, slice_axis, title, labels, layout,
             ax.set_xlabel(ha)
             ax.xaxis.label.set_visible(True)
             ax.tick_params(labelbottom=True)
+
+    _trim_shared_edge_labels(axes, nrows, ncols, len(grids), trim_y=clean)
 
     _format_cbar(fig.colorbar(im, cax=axes.cbar_axes[0]), grids[0]['label'], log)
     if not clean:
