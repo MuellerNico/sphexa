@@ -126,6 +126,11 @@ std::unique_ptr<ISimInitializer<Dataset>> initializerFactory(std::string testCas
         if (glassBlock.empty()) { throw std::runtime_error("need a valid glass block for turbulence-magneto test\n"); }
         else { return SimInitializers<Dataset>::makeTurbulenceMagneto(glassBlock, settingsFile, reader); }
     }
+    if (testNamedBase == "turbulence-dynamo")
+    {
+        if (glassBlock.empty()) { throw std::runtime_error("need a valid glass block for turbulence-dynamo test\n"); }
+        return SimInitializers<Dataset>::makeTurbulenceDynamo(glassBlock, settingsFile, reader);
+    }
     if (testNamedBase == "alfven-wave")
     {
         if (glassBlock.empty()) { throw std::runtime_error("need a valid glass block for alfven-wave\n"); }

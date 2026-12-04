@@ -39,6 +39,7 @@
 #include "noh_init.hpp"
 #include "sedov_init.hpp"
 #include "turbulence_init.hpp"
+#include "turbulence_dynamo_init.hpp"
 #include "wind_shock_init.hpp"
 #include "alfven_wave_init.hpp"
 #include "orszag_tang_init.hpp"
@@ -147,6 +148,13 @@ std::unique_ptr<ISimInitializer<Dataset>>
 SimInitializers<Dataset>::makeTurbulenceMagneto(std::string glassBlock, std::string settingsFile, IFileReader* reader)
 {
     return std::make_unique<TurbulenceMagneto<Dataset>>(glassBlock, settingsFile, reader);
+}
+
+template<class Dataset>
+std::unique_ptr<ISimInitializer<Dataset>>
+SimInitializers<Dataset>::makeTurbulenceDynamo(std::string glassBlock, std::string settingsFile, IFileReader* reader)
+{
+    return std::make_unique<TurbulenceDynamo<Dataset>>(glassBlock, settingsFile, reader);
 }
 
 template<class Dataset>

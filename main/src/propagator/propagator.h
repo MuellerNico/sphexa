@@ -55,6 +55,8 @@ struct PropLib
                                         bool mhdSLR, bool AVswitches);
     static PropPtr makeMagnetoTurbProp(std::ostream& output, size_t rank, const InitSettings& settings, bool SLR,
                                        bool mhdSLR, bool AVswitches);
+    static PropPtr makeMagnetoDynamoProp(std::ostream& output, size_t rank, const InitSettings& settings, bool SLR,
+                                         bool mhdSLR, bool AVswitches);
 #ifdef SPH_EXA_HAVE_GRACKLE
     static PropPtr makeHydroGrackleProp(std::ostream& output, size_t rank, const InitSettings& settings);
 #endif

@@ -76,6 +76,10 @@ propagatorFactory(const std::string& choice, bool SLR, bool mhdSLR, bool AVswitc
     {
         return PropLib<DomainType, ParticleDataType>::makeMagnetoTurbProp(output, rank, s, SLR, mhdSLR, AVswitches);
     }
+    if (choice == "magneto-dynamo-ve")
+    {
+        return PropLib<DomainType, ParticleDataType>::makeMagnetoDynamoProp(output, rank, s, SLR, mhdSLR, AVswitches);
+    }
 #ifdef SPH_EXA_HAVE_DISKS
     if (choice == "std-disk") { return PropLib<DomainType, ParticleDataType>::makeDiskProp(output, rank, s); }
     if (choice == "std-relax") { return PropLib<DomainType, ParticleDataType>::makeRelaxProp(output, rank, s); }

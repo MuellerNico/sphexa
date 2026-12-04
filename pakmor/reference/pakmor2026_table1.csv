@@ -1,0 +1,28 @@
+# Transcribed from Pakmor et al. 2026 (arXiv:2607.06660) Table 1. Placeholder until author data is available.
+# mach: time-averaged Mach number t in [80,100]; emag_ekin: <Emag/Ekin> t in [80,100]; gamma: kinematic growth rate
+# t0, t1: first crossing of Emag/Ekin = 1e-4, 1e-2 (t1 printed as integer in the paper); cpu_hours to t = 100
+code,resolution,mach,emag_ekin,gamma,t0,t1,ncpu,cpu_hours
+arepo-Powell,32,0.17,0.34,0.53,11.30,20,8,4.4e1
+arepo-Powell,64,0.18,0.39,0.89,8.30,14,112,8.2e2
+arepo-Powell,128,0.18,0.43,1.18,6.40,10,896,1.4e4
+arepo-Powell,256,0.17,0.61,2.00,5.40,8,2304,2.0e5
+arepo-Dedner,32,0.22,0.00,,,,8,4.5e1
+arepo-Dedner,64,0.20,0.22,0.28,21.80,38,112,8.7e2
+arepo-Dedner,128,0.20,0.25,0.38,12.90,25,896,1.4e4
+arepo-Dedner,256,0.19,0.37,0.61,8.80,16,2304,1.9e5
+athena-CT,32,0.20,0.26,0.32,15.80,30,64,1.3e1
+athena-CT,64,0.18,0.41,0.42,12.20,23,64,3.3e1
+athena-CT,128,0.18,0.44,0.66,8.50,16,64,2.9e2
+athena-CT,256,0.18,0.53,0.94,6.40,11,512,8.9e3
+ramses-CT,32,0.20,0.13,0.14,33.20,65,8,1.5e0
+ramses-CT,64,0.19,0.24,0.23,18.10,38,112,3.3e1
+ramses-CT,128,0.18,0.39,0.45,11.70,22,112,4.9e2
+ramses-CT,256,0.17,0.50,0.68,8.00,15,1680,9.6e3
+DG-Powell,32,0.19,0.32,0.50,12.10,21,8,8.9e0
+DG-Powell,64,0.20,0.29,0.77,9.00,15,64,1.8e2
+DG-Powell,128,0.20,0.32,1.05,6.70,11,256,3.6e3
+DG-Powell,256,0.19,0.41,1.59,5.50,8,2304,1.6e5
+DG-Dedner,32,0.20,0.19,0.21,24.30,46,8,8.5e0
+DG-Dedner,64,0.20,0.25,0.39,14.20,26,32,1.4e2
+DG-Dedner,128,0.18,0.42,0.64,9.80,17,112,3.9e3
+DG-Dedner,256,0.18,0.48,0.90,6.70,12,2304,1.7e5

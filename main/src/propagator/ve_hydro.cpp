@@ -36,6 +36,7 @@
 #include "ve_hydro.hpp"
 #include "magneto_ve.hpp"
 #include "magneto_turb_ve.hpp"
+#include "magneto_dynamo_ve.hpp"
 
 namespace sphexa
 {
@@ -111,6 +112,31 @@ PropLib<DomainType, ParticleDataType>::makeMagnetoTurbProp(std::ostream& output,
     }
     return std::make_unique<magneto::MagnetoTurbProp<false, false, DomainType, ParticleDataType>>(output, rank,
                                                                                                   settings, AVswitches);
+}
+
+template<class DomainType, class ParticleDataType>
+std::unique_ptr<Propagator<DomainType, ParticleDataType>>
+PropLib<DomainType, ParticleDataType>::makeMagnetoDynamoProp(std::ostream& output, size_t rank,
+                                                             const InitSettings& settings, bool SLR, bool mhdSLR,
+                                                             bool AVswitches)
+{
+    if (SLR && mhdSLR)
+    {
+        return std::make_unique<magneto::MagnetoDynamoProp<true, true, DomainType, ParticleDataType>>(
+            output, rank, settings, AVswitches);
+    }
+    if (SLR)
+    {
+        return std::make_unique<magneto::MagnetoDynamoProp<true, false, DomainType, ParticleDataType>>(
+            output, rank, settings, AVswitches);
+    }
+    if (mhdSLR)
+    {
+        return std::make_unique<magneto::MagnetoDynamoProp<false, true, DomainType, ParticleDataType>>(
+            output, rank, settings, AVswitches);
+    }
+    return std::make_unique<magneto::MagnetoDynamoProp<false, false, DomainType, ParticleDataType>>(
+        output, rank, settings, AVswitches);
 }
 
 #ifdef USE_CUDA

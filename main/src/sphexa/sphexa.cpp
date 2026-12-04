@@ -115,7 +115,8 @@ int main(int argc, char** argv)
     sph::NeighborhoodType    nbChoice = nbTypeFromName(parser.get("--neighbor-search", std::string("always-traverse")));
     const bool               initFromFile = fs::exists(strBeforeSign(initCond, ":")) || fs::exists(strBeforeSign(initCond, ","));
 
-    const bool isMagneto = propChoice == "magneto-ve" || propChoice == "magneto-turb-ve";
+    const bool isMagneto =
+        propChoice == "magneto-ve" || propChoice == "magneto-turb-ve" || propChoice == "magneto-dynamo-ve";
 
     // the resistivity scheme selects a propagator template specialization, so it has to be resolved before the
     // factory call. alphaBConst is only applied for the Constant scheme.
