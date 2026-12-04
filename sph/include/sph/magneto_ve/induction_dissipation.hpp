@@ -13,18 +13,18 @@
  * The above copyright notice and this permission notice shall be included in all
  * copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUTh WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUTh NOTh LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENTh SHALL THE
- * AUTHORS OR COPYRIGHTh HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORTh OR OTHERWISE, ARISING FROM,
- * OUTh OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
 
 /*! @file calculates dB/dt with the induction equation, as well as dissipation and correction terms
  *
- * @author Lukas Schmidt
+ * @author Helena Schmidt
  */
 
 #pragma once
@@ -35,7 +35,7 @@
 namespace sph::magneto
 {
 
-template<class Tc, class SimulationData>
+template<bool MhdSLR, class Tc, class SimulationData>
 void computeInductionAndDissipation(const GroupView& grp, SimulationData& sim, const cstone::Box<Tc>& box)
 {
     auto& d  = sim.hydro;
@@ -43,11 +43,11 @@ void computeInductionAndDissipation(const GroupView& grp, SimulationData& sim, c
 
     if constexpr (cstone::HaveGpu<typename SimulationData::AcceleratorType>{})
     {
-        cuda::computeInductionAndDissipationGpu(grp, d, md, box);
+        cuda::computeInductionAndDissipationGpu<MhdSLR>(grp, d, md, box);
     }
     else
     {
-        inductionAndDissipationIjLoop(
+        inductionAndDissipationIjLoop<MhdSLR>(
             d.neighborhood, d.K, md.mu_0, md.resistivityScheme, md.arFloor, d.vx.data(), d.vy.data(), d.vz.data(),
             d.c.data(),
             md.Bx.data(), md.By.data(), md.Bz.data(), d.m.data(), d.xm.data(), d.kx.data(), d.gradh.data(),

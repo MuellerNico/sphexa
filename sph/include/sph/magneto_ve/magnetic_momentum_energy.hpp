@@ -13,18 +13,18 @@
  * The above copyright notice and this permission notice shall be included in all
  * copies or substantial portions of the Software.
  *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUTh WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUTh NOTh LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENTh SHALL THE
- * AUTHORS OR COPYRIGHTh HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORTh OR OTHERWISE, ARISING FROM,
- * OUTh OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
  * SOFTWARE.
  */
 
 /*! @file calculates the momentum and energy with the magnetic stress tensor
  *
- * @author Lukas Schmidt
+ * @author Helena Schmidt
  *
  */
 
@@ -49,13 +49,13 @@ void computeMomentumEnergy(const GroupView& grp, float* groupDt, SimData& sim, c
     else
     {
         magneticMomentumAndEnergyIjLoop<SLR>(
-            d.neighborhood, d.K, d.Kcour, md.mu_0, md.alpha_u, d.Atmin, d.Atmax, d.ramp, d.vx.data(), d.vy.data(),
-            d.vz.data(), d.m.data(), d.c.data(), d.u.data(), d.kx.data(), d.alpha.data(), d.xm.data(), d.p.data(),
-            d.gradh.data(), d.c11.data(), d.c12.data(), d.c13.data(), d.c22.data(), d.c23.data(), d.c33.data(),
-            d.nc.data(), md.Bx.data(), md.By.data(), md.Bz.data(), md.dvxdx.data(), md.dvxdy.data(), md.dvxdz.data(),
-            md.dvydx.data(), md.dvydy.data(), md.dvydz.data(), md.dvzdx.data(), md.dvzdy.data(), md.dvzdz.data(),
-            d.tdpdTrho.data(), d.wh.data(), d.avFloor, d.du.data(), d.ax.data(), d.ay.data(), d.az.data(),
-            d.divv.data(), d.curlv.data(), d.dtCourant.data());
+            d.neighborhood, d.K, d.Kcour, md.mu_0, d.Atmin, d.Atmax, d.ramp, d.vx.data(), d.vy.data(), d.vz.data(),
+            d.m.data(), d.c.data(), d.kx.data(), d.alpha.data(), d.xm.data(), d.p.data(), d.gradh.data(), d.c11.data(),
+            d.c12.data(), d.c13.data(), d.c22.data(), d.c23.data(), d.c33.data(), d.nc.data(), md.Bx.data(),
+            md.By.data(), md.Bz.data(), md.dvxdx.data(), md.dvxdy.data(), md.dvxdz.data(), md.dvydx.data(),
+            md.dvydy.data(), md.dvydz.data(), md.dvzdx.data(), md.dvzdy.data(), md.dvzdz.data(), d.tdpdTrho.data(),
+            d.wh.data(), d.avFloor, d.du.data(), d.ax.data(), d.ay.data(), d.az.data(), d.divv.data(), d.curlv.data(),
+            d.dtCourant.data());
 
         auto minDt = std::numeric_limits<typename SimData::HydroType>::infinity();
 #pragma omp parallel for reduction(min : minDt)

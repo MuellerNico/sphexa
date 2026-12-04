@@ -44,7 +44,7 @@ template<bool SLR, class Dataset>
 extern void computeMomentumEnergy(const GroupView&, float*, Dataset&, const cstone::Box<typename Dataset::RealType>&);
 
 template<class Tt, class Tm, class Th>
-extern void computeIdealGasEOS(size_t firstParticle, size_t lastParticle, Tm mui, Tt gamma, const Tt* temp, Tt* u,
+extern void computeIdealGasEOS(size_t firstParticle, size_t lastParticle, Tm mui, Tt gamma, const Tt* temp, const Tt* u,
                                const Tm* m, const Th* kx, const Th* xm, const Th* gradh, Th* prho, Th* c, Th* rho,
                                Th* p);
 
@@ -75,13 +75,13 @@ extern void computePolytropicEOS_HydroStd(size_t firstParticle, size_t lastParti
 namespace magneto::cuda
 {
 
-template<class HydroData, class MagnetoData>
+template<bool MhdSLR, class HydroData, class MagnetoData>
 extern void computeIadFullDivvCurlv(const GroupView&, HydroData& d, MagnetoData& m,
                                     const cstone::Box<typename HydroData::RealType>& box);
 template<bool avClean, class HydroData, class MagnetoData>
 extern void computeMagneticMomentumEnergy(const GroupView& grp, float* groupDt, HydroData& d, MagnetoData& m,
                                           const cstone::Box<typename HydroData::RealType>& box);
-template<class HydroData, class MagnetoData>
+template<bool MhdSLR, class HydroData, class MagnetoData>
 extern void computeInductionAndDissipationGpu(const GroupView& grp, HydroData& d, MagnetoData& m,
                                               const cstone::Box<typename HydroData::RealType>& box);
 template<class MagnetoData>

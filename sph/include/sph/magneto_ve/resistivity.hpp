@@ -25,7 +25,7 @@
 /*! @file
  * @brief artificial resistivity scheme selector for MHD dissipation
  *
- * @author Nicolas Müller
+ * @author Nicolas Mueller
  */
 
 #pragma once
@@ -35,11 +35,19 @@ namespace sph::magneto
 
 enum class ResistivityScheme : int
 {
-    Constant = 0, //!< spatially uniform alpha_B set via CLI
+    Constant = 0, //!< spatially uniform alpha_B
     Switch   = 1, //!< Tricco & Price (2013) switch
     SLR      = 2, //!< slope-limited reconstruction of B (García-Senz & Cabezón 2026 analogue), reconstruction only
     SLRB     = 3, //!< SLR + Balsara-like modulation (1 - modulator)
     SLRB2    = 4, //!< SLR + Balsara-like modulation (1 - modulator^2)
+    SLRC     = 5, //!< ChaNGa-style: component-wise minmod limiter + overshoot guard
 };
+
+//! @brief SLR-family schemes reconstruct B_ab and need the B-field Jacobian allocated
+constexpr bool usesSLR(ResistivityScheme scheme)
+{
+    return scheme == ResistivityScheme::SLR || scheme == ResistivityScheme::SLRB ||
+           scheme == ResistivityScheme::SLRB2 || scheme == ResistivityScheme::SLRC;
+}
 
 } // namespace sph::magneto
