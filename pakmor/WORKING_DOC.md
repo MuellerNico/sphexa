@@ -73,7 +73,7 @@ In SPH-EXA the particle volume is V_i = xm_i / kx_i (VE formalism), consistent w
 | Gaussian units | `mu_0 = 4π` (MagnetoData attribute; all MHD kernels use mu_0 consistently) |
 | isothermal | `eosChoice = 1` (isothermal), `soundSpeedConst = 1` |
 | time step | `MagnetoHydroProp` uses global `computeTimestep` (Courant `Kcour`, `Krho`, `maxDtIncrease`) |
-| E_kin, E_mag, Mach | already in `constants.txt` every iteration via `TimeAndEnergy` (cols: see scripts/plot_constants.py) |
+| E_kin, E_mag, Mach | `constants.txt` every iteration via `TimeAndEnergy` (no Mach column for isothermal EOS; M = sqrt(2 E_kin / (M_tot c_s²)), `plot_constants.py --cs 1`) (cols: see scripts/plot_constants.py) |
 | B Jacobian | `md.dBxdx..dBzdz`, only computed when the resistivity scheme is SLR-family (`MhdSLR` template) |
 | v Jacobian | `md.dvxdx..dvzdz`, always computed (`computeIadFullDivvCurlv`) |
 | settings override | `--init turbulence-dynamo:settings.h5` (HDF5 file attributes, highest precedence) |
@@ -149,6 +149,18 @@ neighbour pass; on GPU needs reductions like `gpu_reductions.cu` instead of `toH
   SPH grows slower after t ≈ 1. Open: SPH low-res viscosity vs remaining driving normalisation (half/full space,
   prefactor). Do not tune before the authors' driving code is in (Q1/Q2).
 - User decision 2026-11-24: local test runs are too slow; all further runs go to the cluster. Local runs stopped.
+- 2026-12-04 Euler job 23645776 (30^3, 30c glass, SLR, GPU, t = 100, 15.9k steps): first GPU run of the forcing,
+  43 modes, no crash. M ≈ 0.15–0.17 flat from t ≈ 5 (⟨M⟩_80..100 = 0.153, paper ≈ 0.2). No dynamo:
+  E_mag grows from 4e-10 to at most ~1e-8 (E_mag/E_kin ≤ 7e-7, t ≈ 25–40), then decays (ratio 1.6e-7 at t ≈ 94),
+  never reaches 1e-4 → Γ, t0, t1 = NaN.
+  linmom_max = 1.4e-5. Next: 60^3 to tell SPH low-res dissipation (M rises with N) from driving normalisation.
+- 2026-12-04 Euler job 23649993 (60^3, same setup, 32k steps, 42 min on 1 RTX 4090, 4.5 GiB dumps): ⟨M⟩ = 0.168
+  (Table 1 range 0.17–0.22; Arepo-Powell 0.17/0.18 at 32^3/64^3) → supports P0 = 2e-4 (Q1), residual gap partly
+  SPH dissipation (M rises with N). Dynamo grows: E_mag 2.9e-8 (t = 13) → 5.9e-7 (t = 88), Γ ≈ 0.04 (two-point,
+  t = 44..88) vs 0.23–0.89 for grid codes at 64^3. Ratio 3.5e-5 at t = 100, never 1e-4 → Γ/t0/t1 NaN; the [80,100]
+  "saturated" mean (3.6e-5) is kinematic, not comparable. Extrapolated t0 ≈ 125, t1 ≈ 240. linmom ≤ 1e-5.
+  Open (user): 120^3 for Γ(N) (~16x cost, multi-GPU) vs extending 60^3 to t ≈ 300 (needs end-time arg in
+  dynamo_job.sh, configurable window in timeseries.py); resistivity choice (Q5) likely dominates Γ.
 
 ## 6. Decisions (with reason)
 
@@ -195,12 +207,18 @@ For the user (U) or the authors (A). Record answers here and update `DEVIATIONS.
   Local link workaround (H5hut links `hdf5-static`): `mkdir build/hdf5link && ln -s
   /usr/lib/x86_64-linux-gnu/hdf5/openmpi/libhdf5.so build/hdf5link/libhdf5-static.so` and
   `-DCMAKE_EXE_LINKER_FLAGS=-L$PWD/hdf5link`.
+- Euler job script: `workspace/dynamo_job.sh [N] [RESTART]` (1 RTX 4090, 30c glass, N multiple of 30, default 60;
+  -w 1.0, dumps = conserved fields + Output recipe so they double as restart files; runs timeseries.py/structure.py
+  after the run). Pre-run review of commit f2ae5eb3 (2026-12-04): no blockers; GPU forcing types match the first
+  `computeForcingGpu` instantiation; GPU path ran fine in job 23645776. plot_constants.py needs `--cs 1` for the
+  Mach panel (isothermal → no Mach column in constants.txt; observables factory left untouched on purpose).
 - Run: `sphexa --init turbulence-dynamo[:override.h5] --glass 40c.h5 -n 40 --prop magneto-dynamo-ve -s 100.0`.
   Overrides: HDF5 file with root attributes (e.g. `stSqrtP0`). 40^3 on 4 OMP threads: ~1.3 s/step.
 - constants.txt is truncated when a run starts (also on restart): run restart segments in separate dirs.
   structure.py takes several dump files; repeated times keep the last occurrence.
 - Glass blocks: `~/old-sphexa/build/main/src/sphexa/{30c,40c,50c}.h5` (27k/64k/125k particles, [0,1]).
-- Python with h5py: `/usr/bin/python3` (miniconda base has no h5py).
+- Do NOT run Python/analysis/plot scripts locally (broken stack on the WSL mount; user decision 2026-12-04). The user
+  runs all scripts on Euler. Only syntax checks are allowed (ast.parse).
 - GPU code paths (`*.cu`) cannot be compiled locally: mirror existing kernels exactly, flag as untested.
 - User has uncommitted WIP in `magneto_ve.hpp`, `sphexa.cpp`, `magneto_ve/*` (SLRC resistivity). Never revert or
   reformat it; only make minimal, targeted edits and tell the user.

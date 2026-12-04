@@ -43,7 +43,7 @@ def time_average(t, y, window):
     m = (t >= window[0]) & (t <= window[1])
     if m.sum() < 2:
         return np.nan
-    return np.trapz(y[m], t[m]) / (t[m][-1] - t[m][0])
+    return np.trapezoid(y[m], t[m]) / (t[m][-1] - t[m][0])
 
 
 def metrics(d):
