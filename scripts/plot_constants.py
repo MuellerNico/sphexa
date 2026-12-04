@@ -46,8 +46,12 @@ def load(fname):
     return {col: data[:, i] for i, col in enumerate(cols)}
 
 
-def plot_constants(fname, show=False, kind="turb"):
+def plot_constants(fname, show=False, kind="turb", cs=None, mtot=1.0):
     d = load(fname)
+    # isothermal turbulence writes no Mach column: M_rms = sqrt(2 E_kin / (M_tot c_s^2))
+    if cs is not None and "extra" not in d:
+        d["extra"] = np.sqrt(2.0 * d["ecin"] / (mtot * cs**2))
+        kind = "turb"
     it = d["iteration"]
     final_time = d["ttot"][-1]
 
@@ -231,6 +235,9 @@ if __name__ == "__main__":
     parser.add_argument("--kind", choices=["turb", "kh"], default="turb",
                         help="meaning of the trailing column 13: 'turb' = RMS Mach number (default), "
                              "'kh' = magnetic Kelvin-Helmholtz growth rate")
+    parser.add_argument("--cs", type=float, default=None,
+                        help="isothermal sound speed: plot M_rms = sqrt(2 ecin / (mtot cs^2)) if the file has no Mach column")
+    parser.add_argument("--mtot", type=float, default=1.0, help="total mass for --cs (default: %(default)s)")
     args = parser.parse_args()
 
-    plot_constants(args.file, show=args.show, kind=args.kind)
+    plot_constants(args.file, show=args.show, kind=args.kind, cs=args.cs, mtot=args.mtot)

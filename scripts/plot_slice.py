@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Plot 2D SPH-interpolated slices of any raw or derived field from an H5 dump. 
+r"""Plot 2D SPH-interpolated slices of any raw or derived field from an H5 dump. 
 Each input is a file with an optional step (final step by default)
 
 Help:    plot_slice.py --help
@@ -558,8 +558,8 @@ if __name__ == "__main__":
                         help="Contour line color (default: %(default)s)")
     parser.add_argument("--fieldlines", nargs="?", default=None,
                         const="magneto::Bx,magneto::By,magneto::Bz", metavar="FX,FY,FZ",
-                        help="Overlay a streamplot of a vector field on grid plots 
-                             "(e.g. --fieldlines vx,vy,vz). Only the two components 
+                        help="Overlay a streamplot of a vector field on grid plots "
+                             "(e.g. --fieldlines vx,vy,vz). Only the two components "
                              "in the slice plane are used (default: B field)")
     parser.add_argument("--fieldline-color", default=DEFAULT.fieldline_color,
                         help="Field-line streamplot color (default: %(default)s)")
