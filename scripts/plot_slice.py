@@ -1,13 +1,6 @@
 #!/usr/bin/env python3
 
-r"""Plot 2D SPH-interpolated slices of any raw or derived field from an H5 dump. 
-Each input is a file with an optional step (final step by default)
-
-Help:    plot_slice.py --help
-Example: plot_slice.py dump.h5 --field magneto::Bx
-Example: plot_slice.py a.h5 0 b.h5 0 a.h5 5 b.h5 5 --field Bmag --layout 2 2 \ 
-            --labels nx=128 nx=256 --label-time --cmap viridis --
-"""
+"""Plot 2D SPH-interpolated slices of any raw or derived field from an H5 dump."""
 
 import h5py
 import numpy as np
