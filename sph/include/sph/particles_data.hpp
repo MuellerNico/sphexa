@@ -146,7 +146,7 @@ public:
     //! @brief exponent n of sinc-kernel S_n
     RealType sincIndex{6.0};
     //! @brief choice of smoothing kernel type
-    sph::SphKernelType kernelChoice{sph::SphKernelType::sinc_n};
+    sph::SphKernelType kernelChoice{sph::SphKernelType::sinc_n1_sinc_n2};
 
     //! @brief Unified interface to attribute initialization, reading and writing
     template<class Archive>
