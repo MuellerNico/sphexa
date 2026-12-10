@@ -87,7 +87,7 @@ template<bool MhdSLR, class T, class Tc>
 struct DivBCurlBPostamble
 {
     Tc                K;
-    ResistivityScheme scheme;
+    bool              alphaBSwitch;
     Tc                alpha_B_const;
     T                 alpha_B_min;
     T                 alpha_B_max;
@@ -116,7 +116,7 @@ struct DivBCurlBPostamble
 
         T divB = norm_kxi * dBxx + norm_kxi * dByy + norm_kxi * dBzz;
 
-        T alpha_B = (scheme == ResistivityScheme::Switch)
+        T alpha_B = alphaBSwitch
                         ? resistivitySwitch(hi, B_norm, gradB_norm, alpha_B_min, alpha_B_max)
                         : T(alpha_B_const);
 
@@ -144,12 +144,12 @@ void divBCurlBIjLoop(Neighborhood const& neighborhood, Tc K, const Tc* Bx, const
                      const T* xm, const T* c11, const T* c12, const T* c13, const T* c22, const T* c23, const T* c33,
                      const T* gradh, const T* wh, T* divB, T* divB_conj, T* curlB_x, T* curlB_y, T* curlB_z,
                      T* gradB_norm, T* alpha_B, T* dBxdx, T* dBxdy, T* dBxdz, T* dBydx, T* dBydy, T* dBydz, T* dBzdx,
-                     T* dBzdy, T* dBzdz, ResistivityScheme scheme, Tc alpha_B_const, T alpha_B_min, T alpha_B_max)
+                     T* dBzdy, T* dBzdz, bool alphaBSwitch, Tc alpha_B_const, T alpha_B_min, T alpha_B_max)
 {
     const auto input  = std::make_tuple(Bx, By, Bz, kx, xm, c11, c12, c13, c22, c23, c33, gradh);
     const auto common = std::make_tuple(divB, divB_conj, curlB_x, curlB_y, curlB_z, gradB_norm, alpha_B);
     const auto postamble =
-        DivBCurlBPostamble<MhdSLR, T, Tc>{K, scheme, alpha_B_const, alpha_B_min, alpha_B_max};
+        DivBCurlBPostamble<MhdSLR, T, Tc>{K, alphaBSwitch, alpha_B_const, alpha_B_min, alpha_B_max};
 
     if constexpr (MhdSLR)
     {

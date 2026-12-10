@@ -145,18 +145,19 @@ HOST_DEVICE_FUN inline T minmodAvg(T A)
  *   - minmod instead of van Leer
  *   - per-component overshoot guard: a sign flip w.r.t. the raw difference is reflected (not zeroed) and the
  *     magnitude is clamped to |B_ab,k|. This guarantees B_ab . B'_ab >= 0, i.e. non-negative resistive heating
- *   - no close-pair guard kappa_ab and no Balsara-like modulation
+ *   - no close-pair guard kappa_ab
  *
  * @param R      relative position vector (x_a - x_b)
  * @param B_ab   raw difference B_a - B_b
+ * @param balsi, balsj  modulation weights on the slopes in the average (1: off), the limiter sees unweighted slopes
  * @param gradBx_a ... gradBz_b  rows of the B Jacobian at particles a and b
  * @return       reconstructed difference B'_ab (not an additive correction)
  */
 template<class Tc, class T>
 HOST_DEVICE_FUN inline cstone::Vec3<Tc>
-mhdSLRCReconstruct(cstone::Vec3<Tc> R, cstone::Vec3<Tc> B_ab, cstone::Vec3<T> gradBx_a, cstone::Vec3<T> gradBy_a,
-                   cstone::Vec3<T> gradBz_a, cstone::Vec3<T> gradBx_b, cstone::Vec3<T> gradBy_b,
-                   cstone::Vec3<T> gradBz_b)
+mhdSLRCReconstruct(cstone::Vec3<Tc> R, cstone::Vec3<Tc> B_ab, T balsi, T balsj, cstone::Vec3<T> gradBx_a,
+                   cstone::Vec3<T> gradBy_a, cstone::Vec3<T> gradBz_a, cstone::Vec3<T> gradBx_b,
+                   cstone::Vec3<T> gradBy_b, cstone::Vec3<T> gradBz_b)
 {
     // sqrt(FLT_MIN), ChaNGa's reconEps(): zero-slope guard on the denominator
     constexpr T eps = T(1.0842021724855044e-19);
@@ -173,7 +174,7 @@ mhdSLRCReconstruct(cstone::Vec3<Tc> R, cstone::Vec3<Tc> B_ab, cstone::Vec3<T> gr
         T A   = (std::abs(sb) > eps) ? sa / sb : T(0);
         T phi = minmodAvg(A);
 
-        Tc rec = B_ab[k] - Tc(T(0.5) * phi) * (JBR_a[k] + JBR_b[k]);
+        Tc rec = B_ab[k] - Tc(T(0.5) * phi) * (Tc(balsi) * JBR_a[k] + Tc(balsj) * JBR_b[k]);
 
         // overshoot guard (ChaNGa limitOvershoot): reflect a sign flip, then clamp the magnitude to the raw value
         if (rec * B_ab[k] < Tc(0)) { rec = -rec; }

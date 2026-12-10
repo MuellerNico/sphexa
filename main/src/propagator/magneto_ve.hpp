@@ -149,9 +149,9 @@ public:
 
         auto& d  = simData.hydro;
         auto& md = simData.magneto;
-        if (sph::magneto::usesSLR(md.resistivityScheme) != MhdSLR)
+        if ((md.arRecon != sph::magneto::ArReconstruction::None) != MhdSLR)
         {
-            throw std::runtime_error("resistivity scheme does not match the MhdSLR propagator specialization");
+            throw std::runtime_error("--ar-recon does not match the MhdSLR propagator specialization");
         }
         d.resize(domain.nParticlesWithHalos());
         md.resize(domain.nParticlesWithHalos());

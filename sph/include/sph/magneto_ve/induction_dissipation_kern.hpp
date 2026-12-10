@@ -56,10 +56,12 @@ static constexpr std::size_t numPostambleInputs   = 33; //!< the above + dvxdx .
 template<bool MhdSLR, class T>
 struct InductionAndDissipationInteraction
 {
-    const T*          wh;
-    T                 mu_0;
-    T                 arFloor; // 1=disabled
-    ResistivityScheme scheme;
+    const T*         wh;
+    T                mu_0;
+    T                arFloor; // 1=disabled
+    ArReconstruction recon;
+    int              modPower;
+    ArSignalSpeed    vsig;
 
     template<class ParticleData, class Tc>
     constexpr auto operator()(const ParticleData& iData, const ParticleData& jData, cstone::Vec3<Tc> const& r_ij,
@@ -100,21 +102,22 @@ struct InductionAndDissipationInteraction
         termAj[1] = -(c12j * rx + c22j * ry + c23j * rz) * Wj;
         termAj[2] = -(c13j * rx + c23j * ry + c33j * rz) * Wj;
         
-        cstone::Vec3<Tc> v_ij          = {vxi - vxj, vyi - vyj, vzi - vzj};
-        cstone::Vec3<Tc> vab_cross_rab = cross(v_ij, r_ij);
+        T v_alfven2i = (Bxi * Bxi + Byi * Byi + Bzi * Bzi) / (mu_0 * rhoi);
+        T v_alfven2j = (Bxj * Bxj + Byj * Byj + Bzj * Bzj) / (mu_0 * rhoj);
 
-        T v_sigB      = (i == j) ? T(0) : T(std::sqrt(norm2(vab_cross_rab) / r2));
-        // Alternatives (ChaNGa iMagDiffSpeed), pair-averaged. Note: unlike |v_ab x r_ab|, these do not vanish
-        // without transverse motion, so alpha_B typically needs to be much smaller (ChaNGa default: 0.02).
-        // Alfven speed (iMagDiffSpeed = 1, ChaNGa default):
-        // T v_sigB = (i == j) ? T(0)
-        //                     : T(0.5) * (std::sqrt((Bxi * Bxi + Byi * Byi + Bzi * Bzi) / (mu_0 * rhoi)) +
-        //                                 std::sqrt((Bxj * Bxj + Byj * Byj + Bzj * Bzj) / (mu_0 * rhoj)));
-        // fast magnetosonic speed (iMagDiffSpeed = 0):
-        // T v_sigB = (i == j) ? T(0)
-        //                     : T(0.5) * (std::sqrt(ci * ci + (Bxi * Bxi + Byi * Byi + Bzi * Bzi) / (mu_0 * rhoi)) +
-        //                                 std::sqrt(cj * cj + (Bxj * Bxj + Byj * Byj + Bzj * Bzj) / (mu_0 * rhoj)));
-        // T v_sigB = ...
+        // unlike Shear, Alfven/Fast do not vanish without transverse motion: alpha_B needs recalibration
+        // (ChaNGa default 0.02)
+        T v_sigB;
+        if (vsig == ArSignalSpeed::Alfven) { v_sigB = T(0.5) * (std::sqrt(v_alfven2i) + std::sqrt(v_alfven2j)); }
+        else if (vsig == ArSignalSpeed::Fast)
+        {
+            v_sigB = T(0.5) * (std::sqrt(ci * ci + v_alfven2i) + std::sqrt(cj * cj + v_alfven2j));
+        }
+        else
+        {
+            cstone::Vec3<Tc> v_ij = {vxi - vxj, vyi - vyj, vzi - vzj};
+            v_sigB                = (i == j) ? T(0) : T(std::sqrt(norm2(cross(v_ij, r_ij)) / r2));
+        }
         T alpha_B_avg = T(0.5) * (alpha_Bi + alpha_Bj);
 
         cstone::Vec3<Tc> B_ab{Bxi - Bxj, Byi - Byj, Bzi - Bzj};
@@ -135,39 +138,31 @@ struct InductionAndDissipationInteraction
             cstone::Vec3<T> gradBy_j{dBydxj, dBydyj, dBydzj};
             cstone::Vec3<T> gradBz_j{dBzdxj, dBzdyj, dBzdzj};
 
-            if (scheme == ResistivityScheme::SLRC)
+            // Balsara-like modulation (Tricco & Price steepness): weights 1 - mod^p on the reconstruction slopes
+            T balsi = T(1);
+            T balsj = T(1);
+            if (modPower > 0)
             {
-                // ChaNGa-style: component-wise minmod + overshoot guard, no kappa_ab, no modulation (Lij = 1)
-                B_ab = mhdSLRCReconstruct<Tc, T>(r_ij, B_ab, gradBx_i, gradBy_i, gradBz_i, gradBx_j, gradBy_j,
-                                                 gradBz_j);
+                T B_norm_i     = std::sqrt(Bxi * Bxi + Byi * Byi + Bzi * Bzi);
+                T B_norm_j     = std::sqrt(Bxj * Bxj + Byj * Byj + Bzj * Bzj);
+                T gradB_norm_i = std::sqrt(norm2(gradBx_i) + norm2(gradBy_i) + norm2(gradBz_i));
+                T gradB_norm_j = std::sqrt(norm2(gradBx_j) + norm2(gradBy_j) + norm2(gradBz_j));
+                T modulator_i  = (B_norm_i > T(0)) ? hi * gradB_norm_i / B_norm_i : T(1);
+                T modulator_j  = (B_norm_j > T(0)) ? hj * gradB_norm_j / B_norm_j : T(1);
+                modulator_i    = stl::max(T(0), stl::min(modulator_i, T(1))); // clamp to [0,1]
+                modulator_j    = stl::max(T(0), stl::min(modulator_j, T(1)));
+                Lij            = stl::max(arFloor, T(0.5) * (modulator_i + modulator_j));
+                balsi          = T(1) - (modPower == 1 ? modulator_i : modulator_i * modulator_i);
+                balsj          = T(1) - (modPower == 1 ? modulator_j : modulator_j * modulator_j);
+            }
+
+            if (recon == ArReconstruction::Minmod)
+            {
+                B_ab = mhdSLRCReconstruct<Tc, T>(r_ij, B_ab, balsi, balsj, gradBx_i, gradBy_i, gradBz_i, gradBx_j,
+                                                 gradBy_j, gradBz_j);
             }
             else
             {
-                // SLR: pure reconstruction (balsi=balsj=1, Lij=1). SLRB/SLRB2: Balsara-like modulation.
-                T balsi = T(1);
-                T balsj = T(1);
-                if (scheme == ResistivityScheme::SLRB || scheme == ResistivityScheme::SLRB2)
-                {
-                    T B_norm_i     = std::sqrt(Bxi * Bxi + Byi * Byi + Bzi * Bzi);
-                    T B_norm_j     = std::sqrt(Bxj * Bxj + Byj * Byj + Bzj * Bzj);
-                    T gradB_norm_i = std::sqrt(norm2(gradBx_i) + norm2(gradBy_i) + norm2(gradBz_i));
-                    T gradB_norm_j = std::sqrt(norm2(gradBx_j) + norm2(gradBy_j) + norm2(gradBz_j));
-                    T modulator_i  = (B_norm_i > T(0)) ? hi * gradB_norm_i / B_norm_i : T(1);
-                    T modulator_j  = (B_norm_j > T(0)) ? hj * gradB_norm_j / B_norm_j : T(1);
-                    modulator_i    = stl::max(T(0), stl::min(modulator_i, T(1))); // clamp to [0,1]
-                    modulator_j    = stl::max(T(0), stl::min(modulator_j, T(1)));
-                    Lij            = stl::max(arFloor, T(0.5) * (modulator_i + modulator_j));
-                    if (scheme == ResistivityScheme::SLRB)
-                    {
-                        balsi = T(1) - modulator_i;
-                        balsj = T(1) - modulator_j;
-                    }
-                    else // SLRB2
-                    {
-                        balsi = T(1) - modulator_i * modulator_i;
-                        balsj = T(1) - modulator_j * modulator_j;
-                    }
-                }
                 T  eta_crit_i = std::cbrt(T(32) * T(M_PI) / T(3) / T(nci));
                 Tc eta_ab     = (v1 < v2) ? v1 : v2; // spacing in units of h
                 B_ab += mhdSLRCorrection<Tc, T>(r_ij, eta_ab, eta_crit_i, balsi, balsj, gradBx_i, gradBy_i, gradBz_i,
@@ -185,10 +180,8 @@ struct InductionAndDissipationInteraction
         T du_diss = diss_op * dot(B_ab_raw, B_ab);
 
         // wave cleaning speeds
-        T v_alfven2i = (Bxi * Bxi + Byi * Byi + Bzi * Bzi) / (mu_0 * rhoi);
-        T c_hi       = fclean * std::sqrt(ci * ci + v_alfven2i);
-        T v_alfven2j = (Bxj * Bxj + Byj * Byj + Bzj * Bzj) / (rhoj * mu_0);
-        T c_hj       = fclean * std::sqrt(cj * cj + v_alfven2j);
+        T c_hi = fclean * std::sqrt(ci * ci + v_alfven2i);
+        T c_hj = fclean * std::sqrt(cj * cj + v_alfven2j);
 
         // constrained divB cleaning (Price et al. 2018, eq. 172), VE-native conjugate of divB_conj
         cstone::Vec3<Tc> divB_clean = rhoi * mj *
@@ -246,9 +239,10 @@ struct InductionAndDissipationPostamble
 //! @brief nc and the B-field Jacobian are only read (and need only be allocated) if MhdSLR is true
 template<bool MhdSLR, class Neighborhood, class Tc, class T, class Tm>
 void inductionAndDissipationIjLoop(
-    Neighborhood const& neighborhood, Tc K, Tc mu_0, ResistivityScheme scheme, T arFloor, const T* vx, const T* vy,
-    const T* vz, const T* c, const Tc* Bx, const Tc* By, const Tc* Bz, const Tm* m, const T* xm, const T* kx,
-    const T* gradh, const T* c11, const T* c12, const T* c13, const T* c22, const T* c23, const T* c33,
+    Neighborhood const& neighborhood, Tc K, Tc mu_0, ArReconstruction recon, int modPower, ArSignalSpeed vsig,
+    T arFloor, const T* vx, const T* vy, const T* vz, const T* c, const Tc* Bx, const Tc* By, const Tc* Bz,
+    const Tm* m, const T* xm, const T* kx, const T* gradh, const T* c11, const T* c12, const T* c13, const T* c22,
+    const T* c23, const T* c33,
     const T* alpha_B, const T* psi_ch, const unsigned* nc, const T* dBxdx, const T* dBxdy, const T* dBxdz,
     const T* dBydx, const T* dBydy, const T* dBydz, const T* dBzdx, const T* dBzdy, const T* dBzdz, const T* dvxdx,
     const T* dvxdy, const T* dvxdz, const T* dvydx, const T* dvydy, const T* dvydz, const T* dvzdx, const T* dvzdy,
@@ -264,7 +258,7 @@ void inductionAndDissipationIjLoop(
     // every name in the postamble's structured binding.
     static_assert(std::tuple_size_v<decltype(commonInput)> + 3 == numPostambleInputs);
 
-    const auto interaction = InductionAndDissipationInteraction<MhdSLR, T>{wh, T(mu_0), arFloor, scheme};
+    const auto interaction = InductionAndDissipationInteraction<MhdSLR, T>{wh, T(mu_0), arFloor, recon, modPower, vsig};
     const auto postamble   = InductionAndDissipationPostamble<T, Tc>{K, T(mu_0)};
 
     if constexpr (MhdSLR)

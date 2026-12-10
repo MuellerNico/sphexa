@@ -74,14 +74,17 @@ public:
     // Parameters
     RealType mu_0{1.0};
 
-    // Artificial resistivity scheme (--resistivity)
-    sph::magneto::ResistivityScheme resistivityScheme{sph::magneto::ResistivityScheme::SLR};
-    // Uniform alpha_B amplitude, used by every scheme except Switch
+    // Artificial resistivity knobs (--ar-alpha, --ar-recon, --ar-mod, --ar-vsig)
+    bool                           alphaBSwitch{false}; // Tricco & Price switch instead of alpha_B_const
+    sph::magneto::ArReconstruction arRecon{sph::magneto::ArReconstruction::VanLeer};
+    int                            arModPower{0}; // reconstruction weights 1 - mod^p, 0: off
+    sph::magneto::ArSignalSpeed    arVsig{sph::magneto::ArSignalSpeed::Shear};
+    // Uniform alpha_B amplitude, used unless alphaBSwitch
     RealType alpha_B_const{1.0};
     // Resistivity switch bounds
     HydroType alpha_B_min{0.05};
     HydroType alpha_B_max{1.0};
-    // Floor for SLRB(2) resistivity variants (--arfloor, 1.0 for disabled)
+    // Floor of the modulation clamp Lij (--arfloor, 1.0 for disabled), only used if arModPower > 0
     HydroType arFloor{1.0};
 
     // Observables

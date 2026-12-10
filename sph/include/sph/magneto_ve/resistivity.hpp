@@ -23,7 +23,7 @@
  */
 
 /*! @file
- * @brief artificial resistivity scheme selector for MHD dissipation
+ * @brief artificial resistivity option enums for MHD dissipation
  *
  * @author Nicolas Mueller
  */
@@ -33,21 +33,18 @@
 namespace sph::magneto
 {
 
-enum class ResistivityScheme : int
+enum class ArReconstruction : int
 {
-    Constant = 0, //!< spatially uniform alpha_B
-    Switch   = 1, //!< Tricco & Price (2013) switch
-    SLR      = 2, //!< slope-limited reconstruction of B (García-Senz & Cabezón 2026 analogue), reconstruction only
-    SLRB     = 3, //!< SLR + Balsara-like modulation (1 - modulator)
-    SLRB2    = 4, //!< SLR + Balsara-like modulation (1 - modulator^2)
-    SLRC     = 5, //!< ChaNGa-style: component-wise minmod limiter + overshoot guard
+    None    = 0, //!< raw B_ab
+    VanLeer = 1, //!< SLR: scalar van Leer limiter + kappa_ab (García-Senz & Cabezón 2026 analogue)
+    Minmod  = 2, //!< SLRC: ChaNGa-style component-wise minmod limiter + overshoot guard
 };
 
-//! @brief SLR-family schemes reconstruct B_ab and need the B-field Jacobian allocated
-constexpr bool usesSLR(ResistivityScheme scheme)
+enum class ArSignalSpeed : int
 {
-    return scheme == ResistivityScheme::SLR || scheme == ResistivityScheme::SLRB ||
-           scheme == ResistivityScheme::SLRB2 || scheme == ResistivityScheme::SLRC;
-}
+    Shear  = 0, //!< |v_ab x r_ab| / |r_ab| (Price et al. 2018)
+    Alfven = 1, //!< pair-averaged Alfven speed (ChaNGa iMagDiffSpeed = 1)
+    Fast   = 2, //!< pair-averaged fast magnetosonic speed (ChaNGa iMagDiffSpeed = 0)
+};
 
 } // namespace sph::magneto

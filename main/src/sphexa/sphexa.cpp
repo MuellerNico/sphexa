@@ -95,7 +95,6 @@ int main(int argc, char** argv)
     const size_t             problemSize  = parser.get("-n", 50);
     const std::string        glassBlock   = parser.get("--glass");
     const std::string        propChoice   = parser.get("--prop", std::string("ve"));
-    const std::string        resistivity  = parser.get("--resistivity", std::string("SLR"));
     const std::string        maxStepStr   = parser.get("-s", std::string("200"));
     std::vector<std::string> writeExtra   = parser.getCommaList("--wextra");
     std::vector<std::string> outputFields = parser.getCommaList("-f");
@@ -117,27 +116,24 @@ int main(int argc, char** argv)
 
     const bool isMagneto = propChoice == "magneto-ve" || propChoice == "magneto-turb-ve";
 
-    // the resistivity scheme selects a propagator template specialization, so it has to be resolved before the
-    // factory call. alphaBConst is only applied for the Constant scheme.
-    using sph::magneto::ResistivityScheme;
-    ResistivityScheme resistivityScheme = ResistivityScheme::SLR;
-    double            alphaBConst       = 1.0;
-    if (resistivity == "switch") { resistivityScheme = ResistivityScheme::Switch; }
-    else if (resistivity == "SLR" || resistivity == "slr") { resistivityScheme = ResistivityScheme::SLR; }
-    else if (resistivity == "SLRB" || resistivity == "slrb") { resistivityScheme = ResistivityScheme::SLRB; }
-    else if (resistivity == "SLRB2" || resistivity == "slrb2") { resistivityScheme = ResistivityScheme::SLRB2; }
-    else if (resistivity == "SLRC" || resistivity == "slrc") { resistivityScheme = ResistivityScheme::SLRC; }
-    else if (isMagneto)
+    // ArgParser ignores unknown flags, so an old job script would silently run with the defaults
+    if (parser.exists("--resistivity"))
     {
-        try { alphaBConst = std::stod(resistivity); }
-        catch (const std::exception&)
-        {
-            throw std::runtime_error("invalid --resistivity value '" + resistivity +
-                                     "': expected \"switch\", \"SLR\", \"SLRB\", \"SLRB2\", \"SLRC\", or a number");
-        }
-        resistivityScheme = ResistivityScheme::Constant;
+        throw std::runtime_error("--resistivity was replaced by --ar-alpha, --ar-recon, --ar-mod and --ar-vsig");
     }
-    const bool mhdSLR = isMagneto && sph::magneto::usesSLR(resistivityScheme);
+
+    // the reconstruction selects a propagator template specialization, so it has to be resolved before the
+    // factory call
+    using sph::magneto::ArReconstruction;
+    const std::string arReconStr = parser.get("--ar-recon", std::string("vanleer"));
+    ArReconstruction  arRecon    = ArReconstruction::VanLeer;
+    if (arReconStr == "none") { arRecon = ArReconstruction::None; }
+    else if (arReconStr == "minmod") { arRecon = ArReconstruction::Minmod; }
+    else if (arReconStr != "vanleer")
+    {
+        throw std::runtime_error("invalid --ar-recon '" + arReconStr + "': expected none, vanleer or minmod");
+    }
+    const bool mhdSLR = isMagneto && arRecon != ArReconstruction::None;
 
     std::ofstream nullOutput("/dev/null");
     std::ostream& output = (quiet || rank) ? nullOutput : std::cout;
@@ -190,8 +186,29 @@ int main(int argc, char** argv)
 
     if (isMagneto)
     {
-        md.resistivityScheme = resistivityScheme;
-        if (resistivityScheme == ResistivityScheme::Constant) { md.alpha_B_const = alphaBConst; }
+        using sph::magneto::ArSignalSpeed;
+        md.arRecon = arRecon;
+
+        const std::string arVsig = parser.get("--ar-vsig", std::string("shear"));
+        if (arVsig == "shear") { md.arVsig = ArSignalSpeed::Shear; }
+        else if (arVsig == "alfven") { md.arVsig = ArSignalSpeed::Alfven; }
+        else if (arVsig == "fast") { md.arVsig = ArSignalSpeed::Fast; }
+        else { throw std::runtime_error("invalid --ar-vsig '" + arVsig + "': expected shear, alfven or fast"); }
+
+        md.arModPower = parser.get("--ar-mod", 0);
+        if (md.arModPower < 0 || md.arModPower > 2) { throw std::runtime_error("--ar-mod must be 0, 1 or 2"); }
+        if (md.arModPower > 0 && arRecon == ArReconstruction::None)
+        {
+            throw std::runtime_error("--ar-mod needs --ar-recon vanleer or minmod");
+        }
+
+        // without --ar-alpha, alpha_B_const keeps its settings-file / default value
+        if (parser.exists("--ar-alpha"))
+        {
+            const std::string arAlpha = parser.get("--ar-alpha");
+            md.alphaBSwitch           = arAlpha == "switch";
+            if (!md.alphaBSwitch) { md.alpha_B_const = std::stod(arAlpha); }
+        }
 
         if (parser.exists("--arfloor")) { md.arFloor = parser.get<double>("--arfloor"); }
         if (md.alpha_B_min > md.alpha_B_max)
@@ -338,13 +355,19 @@ void printHelp(char* name, int rank)
 
         printf("\t--prop STRING \t Choice of SPH propagator [default: modern SPH]. For standard SPH, use \"std\" \n\n");
 
-        printf("\t--resistivity STRING \t Artificial resistivity for the magneto-ve propagator:\n"
-               "\t\t\t \"switch\" (Tricco & Price 2013), \"SLR\" (slope-limited reconstruction of B),\n"
-               "\t\t\t \"SLRB\"/\"SLRB2\" (SLR + Balsara-like modulation, power 1/2),\n"
-               "\t\t\t \"SLRC\" (ChaNGa-style: component-wise minmod limiter + overshoot guard),\n"
-               "\t\t\t or a number to set a constant alpha_B [default: SLR]\n\n");
+        printf("\t--ar-alpha STRING \t Artificial resistivity (magneto-ve) alpha_B: a number, or \"switch\"\n"
+               "\t\t\t (Tricco & Price 2013, [alpha_B_min, alpha_B_max]) [default: 1.0]\n\n");
 
-        printf("\t--arfloor NUM \t Floor F in the SLRB/SLRB2 resistivity clamp Lij = max(F, modulator).\n"
+        printf("\t--ar-recon STRING \t Reconstruction of B_ab: \"none\", \"vanleer\" (SLR, scalar limiter)\n"
+               "\t\t\t or \"minmod\" (SLRC, ChaNGa-style component-wise + overshoot guard) [default: vanleer]\n\n");
+
+        printf("\t--ar-mod NUM \t Balsara-like modulation, reconstruction weights 1 - mod^p, p = 0 (off), 1 or 2.\n"
+               "\t\t\t Needs --ar-recon vanleer or minmod [default: 0]\n\n");
+
+        printf("\t--ar-vsig STRING \t AR signal speed: \"shear\" |v_ab x r_ab|/|r_ab|, \"alfven\" or \"fast\"\n"
+               "\t\t\t (magnetosonic). alfven/fast need a much smaller alpha_B [default: shear]\n\n");
+
+        printf("\t--arfloor NUM \t Floor F in the modulation clamp Lij = max(F, modulator), only with --ar-mod > 0.\n"
                "\t\t\t 1.0 disables the Lij floor [default: 1.0]\n\n");
 
         printf("\t-s NUM \t\t int(NUM):  Number of iterations (time-steps) [200],\n\
