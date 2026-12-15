@@ -383,6 +383,12 @@ public:
 
     void setNeighborhoodType(sph::NeighborhoodType type) { neighborhood.setType(type); }
 
+    void setKernel(sph::SphKernelType choice)
+    {
+        kernelChoice = choice;
+        createTables();
+    }
+
 private:
     void createTables()
     {

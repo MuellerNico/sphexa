@@ -180,6 +180,14 @@ int main(int argc, char** argv)
 
     d.setNeighborhoodType(nbChoice);
 
+    if (parser.exists("--kernel"))
+    {
+        std::string kernel = parser.get("--kernel", std::string(""));
+        if (kernel == "sinc") { d.setKernel(sph::SphKernelType::sinc_n); }
+        else if (kernel == "mixed") { d.setKernel(sph::SphKernelType::sinc_n1_sinc_n2); }
+        else { throw std::runtime_error("invalid --kernel value '" + kernel + "': expected \"sinc\" or \"mixed\""); }
+    }
+
     if (parser.exists("--G")) { d.g = parser.get<double>("--G"); }
     bool  haveGrav = (d.g != 0.0);
     float theta    = parser.get("--theta", haveGrav ? 0.5f : 1.0f);
@@ -369,6 +377,9 @@ void printHelp(char* name, int rank)
 
         printf("\t--arfloor NUM \t Floor F in the modulation clamp Lij = max(F, modulator), only with --ar-mod > 0.\n"
                "\t\t\t 1.0 disables the Lij floor [default: 1.0]\n\n");
+
+        printf("\t--kernel STRING \t SPH kernel: \"sinc\" (S_n, n = sincIndex, default 6)\n"
+               "\t\t\t or \"mixed\" (S^0.9_{4,9}) [default: mixed, or value stored in input file]\n\n");
 
         printf("\t-s NUM \t\t int(NUM):  Number of iterations (time-steps) [200],\n\
                 \t real(NUM): Time of simulation (time-model)\n\n");
